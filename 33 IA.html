@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avaliação: Regulamento Interno</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Container Principal -->
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl overflow-hidden flex flex-col min-h-[500px]">
+        
+        <!-- Cabeçalho -->
+        <div class="bg-indigo-600 text-white p-6 text-center relative">
+            <h1 class="text-2xl font-bold">Regulamento Interno Escolar</h1>
+            <p class="text-indigo-200 mt-1 text-sm">Teste os seus conhecimentos sobre as regras da comunidade educativa</p>
+            <div id="progress-container" class="absolute bottom-0 left-0 h-1 bg-indigo-800 w-full hidden">
+                <div id="progress-bar" class="h-full bg-emerald-400 transition-all duration-300 w-0"></div>
+            </div>
+        </div>
+
+        <!-- Ecrã Inicial -->
+        <div id="start-screen" class="flex-1 flex flex-col items-center justify-center p-8 text-center fade-in">
+            <i class="fa-solid fa-book-open text-6xl text-indigo-500 mb-4"></i>
+            <h2 class="text-xl font-semibold text-gray-800 mb-2">Bem-vindo ao Questionário</h2>
+            <p class="text-gray-600 mb-8 max-w-md">Este questionário contém 30 perguntas em vários formatos (escolha múltipla, verdadeiro/falso, resposta curta e correspondência).</p>
+            <button onclick="startQuiz()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-8 rounded-lg shadow-md transition-colors flex items-center gap-2">
+                Começar o Teste <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <!-- Ecrã do Questionário -->
+        <div id="quiz-screen" class="flex-1 flex flex-col p-6 hidden fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <span id="question-counter" class="text-sm font-semibold text-gray-500 bg-gray-100 py-1 px-3 rounded-full">Pergunta 1 de 30</span>
+                <span id="type-badge" class="text-xs font-bold text-indigo-600 bg-indigo-50 py-1 px-2 rounded border border-indigo-100 uppercase">Escolha Múltipla</span>
+            </div>
+            
+            <h3 id="question-text" class="text-lg font-semibold text-gray-800 mb-6"></h3>
+            
+            <!-- Contentor de Respostas (Dinâmico) -->
+            <div id="answer-container" class="flex-1 space-y-3 custom-scrollbar overflow-y-auto max-h-[300px] pr-2"></div>
+
+            <!-- Feedback Imediato -->
+            <div id="feedback-container" class="mt-6 p-4 rounded-lg hidden">
+                <div class="flex items-start gap-3">
+                    <i id="feedback-icon" class="fa-solid mt-1 text-lg"></i>
+                    <div>
+                        <p id="feedback-title" class="font-bold"></p>
+                        <p id="feedback-rationale" class="text-sm mt-1"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ações -->
+            <div class="mt-6 pt-4 border-t border-gray-100 flex justify-end">
+                <button id="validate-btn" onclick="validateAnswer()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
+                    Verificar
+                </button>
+                <button id="next-btn" onclick="nextQuestion()" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-6 rounded-lg transition-colors hidden">
+                    Próxima <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Ecrã de Resultados -->
+        <div id="result-screen" class="flex-1 flex flex-col items-center justify-center p-8 text-center hidden fade-in">
+            <div id="score-icon" class="text-6xl mb-4"></div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Concluído!</h2>
+            <p class="text-gray-600 mb-6 text-lg">A sua pontuação final é:</p>
+            <div class="text-5xl font-black text-indigo-600 mb-8"><span id="final-score">0</span> / 30</div>
+            <p id="score-message" class="text-gray-600 mb-8 font-medium"></p>
+            <button onclick="location.reload()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors">
+                <i class="fa-solid fa-rotate-right mr-2"></i> Tentar Novamente
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DADOS DE PERGUNTAS (30 Questões) ---
+        const questions = [
+            // 1-6: ESCOLHA MÚLTIPLA
+            {
+                type: 'mc',
+                question: "De acordo com o Regulamento Interno, a quem se aplica este documento?",
+                options: [
+                    "Apenas aos alunos e professores na sala de aula.",
+                    "A todos os elementos da comunidade educativa no perímetro da escola.",
+                    "Exclusivamente ao pessoal administrativo.",
+                    "Aos encarregados de educação em reuniões."
+                ],
+                correct: 1,
+                feedback: "O regulamento é aplicável a todos os elementos da comunidade educativa (alunos, pais, docentes, funcionários) em todo o perímetro do Agrupamento."
+            },
+            {
+                type: 'mc',
+                question: "O que acontece se um aluno beneficiário da Ação Social Escolar (ASE) não consumir a refeição marcada repetidamente sem justificação?",
+                options: [
+                    "Pode haver suspensão do benefício de refeição gratuita.",
+                    "O escalão de subsídio é aumentado para compensar.",
+                    "Nada acontece, pois a refeição já está paga.",
+                    "É obrigado a repor a refeição no dia seguinte."
+                ],
+                correct: 0,
+                feedback: "O desperdício de fundos públicos é combatido, podendo levar à suspensão do benefício para evitar o desperdício alimentar."
+            },
+            {
+                type: 'mc',
+                question: "Qual é o principal papel do Diretor de Turma?",
+                options: [
+                    "Aprovar o orçamento da escola.",
+                    "Substituir o Diretor da escola nas suas ausências.",
+                    "Acompanhar o percurso dos alunos e articular com os pais.",
+                    "Gerir os fundos da Ação Social Escolar."
+                ],
+                correct: 2,
+                feedback: "O Diretor de Turma é o elo de ligação entre a escola, os alunos e as famílias, acompanhando o sucesso educativo da turma."
+            },
+            {
+                type: 'mc',
+                question: "Qual o órgão responsável pela aprovação do Regulamento Interno?",
+                options: [
+                    "Associação de Estudantes",
+                    "Conselho de Turma",
+                    "Ministério da Educação diretamente",
+                    "Conselho Geral"
+                ],
+                correct: 3,
+                feedback: "O Conselho Geral é o órgão de direção estratégica onde têm assento representantes de toda a comunidade, cabendo-lhe aprovar o Regulamento."
+            },
+            {
+                type: 'mc',
+                question: "O que caracteriza uma falta injustificada?",
+                options: [
+                    "Ausência comunicada previamente por escrito pelo médico.",
+                    "Ausência cujo motivo não foi apresentado ou não foi aceite pela escola.",
+                    "Ausência durante atividades extracurriculares voluntárias.",
+                    "Atraso de 5 minutos numa aula de 90 minutos."
+                ],
+                correct: 1,
+                feedback: "Se o Encarregado de Educação não justificar a falta no prazo legal ou o motivo não for considerado válido, a falta é marcada como injustificada."
+            },
+            {
+                type: 'mc',
+                question: "Na sala de aula, qual o comportamento exigido relativamente a telemóveis?",
+                options: [
+                    "Podem ser usados à vontade, desde que em silêncio.",
+                    "Devem estar desligados e guardados, salvo indicação do professor.",
+                    "Apenas podem ser usados para consultar redes sociais.",
+                    "Devem ficar em cima da mesa com o ecrã virado para baixo."
+                ],
+                correct: 1,
+                feedback: "O uso de dispositivos eletrónicos não autorizados perturba o funcionamento das aulas e viola os deveres do aluno."
+            },
+
+            // 7-12: VERDADEIRO/FALSO
+            {
+                type: 'tf',
+                question: "Os Encarregados de Educação fazem parte da comunidade educativa escolar e têm o dever de colaborar com a escola.",
+                correct: true,
+                feedback: "Verdadeiro. A educação é uma responsabilidade partilhada entre a escola e as famílias."
+            },
+            {
+                type: 'tf',
+                question: "Um aluno que danifique material da escola propositadamente não tem qualquer responsabilidade financeira.",
+                correct: false,
+                feedback: "Falso. O Regulamento prevê a obrigatoriedade de reparar ou indemnizar a escola pelos danos causados voluntariamente."
+            },
+            {
+                type: 'tf',
+                question: "O estatuto de aluno atleta concede direitos específicos para justificação de faltas em dias de provas oficiais.",
+                correct: true,
+                feedback: "Verdadeiro. A lei protege alunos que representam o desporto federado/escolar através de justificação de faltas."
+            },
+            {
+                type: 'tf',
+                question: "O Diretor da escola é eleito por voto secreto e exclusivo apenas dos alunos.",
+                correct: false,
+                feedback: "Falso. O Diretor é eleito pelo Conselho Geral, que inclui docentes, não docentes, pais, alunos e autarquia."
+            },
+            {
+                type: 'tf',
+                question: "É proibido captar imagens e som no recinto escolar sem a devida autorização.",
+                correct: true,
+                feedback: "Verdadeiro. A captação não autorizada viola a lei de proteção de dados e o direito à imagem."
+            },
+            {
+                type: 'tf',
+                question: "As medidas disciplinares sancionatórias aplicam-se apenas a alunos do ensino secundário.",
+                correct: false,
+                feedback: "Falso. O Estatuto do Aluno e Ética Escolar aplica-se a todos os níveis de ensino."
+            },
+
+            // 13-18: CAIXAS DE VERIFICAÇÃO (Múltiplas corretas)
+            {
+                type: 'checkbox',
+                question: "Quais dos seguintes são DIREITOS do aluno?",
+                options: [
+                    "Ser tratado com respeito.",
+                    "Faltar injustificadamente às aulas.",
+                    "Participar na Associação de Estudantes.",
+                    "Usar o espaço escolar para fins pessoais sem aviso."
+                ],
+                correct: [0, 2],
+                feedback: "Faltar injustificadamente é um incumprimento do dever, e o uso de espaços requer sempre autorização prévia."
+            },
+            {
+                type: 'checkbox',
+                question: "Quais das seguintes justificações são consideradas VÁLIDAS (legais) para uma falta?",
+                options: [
+                    "Doença prolongada com atestado.",
+                    "Acordar demasiado tarde.",
+                    "Falecimento de um familiar direto.",
+                    "Realização de exame de condução automóvel."
+                ],
+                correct: [0, 2, 3],
+                feedback: "Acordar tarde não é um motivo legalmente válido para justificar uma falta na escola."
+            },
+            {
+                type: 'checkbox',
+                question: "Selecione as medidas disciplinares consideradas PREVENTIVAS ou de INTEGRAÇÃO (não sancionatórias):",
+                options: [
+                    "Aviso prévio / Chamada de atenção.",
+                    "Suspensão da escola por 10 dias.",
+                    "Mudança de turma.",
+                    "Expulsão da escola."
+                ],
+                correct: [0, 2],
+                feedback: "Suspensão e Expulsão são medidas disciplinares estritamente SANCIONATÓRIAS."
+            },
+            {
+                type: 'checkbox',
+                question: "Quem tem assento (representação) no Conselho Geral da Escola?",
+                options: [
+                    "O Presidente da República.",
+                    "Representantes dos Docentes.",
+                    "Representantes dos Pais/Encarregados de Educação.",
+                    "Representantes do Município (Autarquia)."
+                ],
+                correct: [1, 2, 3],
+                feedback: "O Conselho Geral representa toda a comunidade local, incluindo professores, pais e câmara municipal."
+            },
+            {
+                type: 'checkbox',
+                question: "Em caso de acidente escolar, quais os procedimentos corretos?",
+                options: [
+                    "Mandar o aluno para casa sozinho.",
+                    "Prestar primeiros socorros e avaliar a gravidade.",
+                    "Avisar imediatamente o Encarregado de Educação.",
+                    "Ocultar o acidente para não manchar o nome da escola."
+                ],
+                correct: [1, 2],
+                feedback: "O socorro imediato e a comunicação aos pais são os passos obrigatórios do seguro escolar."
+            },
+            {
+                type: 'checkbox',
+                question: "Quais as áreas onde o telemóvel está estritamente proibido durante o funcionamento escolar?",
+                options: [
+                    "No pátio de recreio durante o intervalo (uso comum).",
+                    "Salas de aula (salvo autorização do professor).",
+                    "Balneários e Instalações Sanitárias.",
+                    "Na biblioteca, causando ruído sonoro."
+                ],
+                correct: [1, 2, 3],
+                feedback: "O uso em WC e balneários é proibido por questões de privacidade; nas aulas e biblioteca perturba o funcionamento."
+            },
+
+            // 19-24: RESPOSTA CURTA
+            {
+                type: 'short',
+                question: "Qual é a sigla comummente utilizada para a «Ação Social Escolar»?",
+                correct: ["ASE", "A.S.E."],
+                feedback: "A ASE (Ação Social Escolar) garante os apoios alimentares, de transporte e materiais aos alunos necessitados."
+            },
+            {
+                type: 'short',
+                question: "Quantos dias úteis (legalmente definidos) tem um Encarregado de Educação para justificar uma falta após o regresso do aluno?",
+                correct: ["3", "tres", "três"],
+                feedback: "As faltas devem ser justificadas no prazo máximo de 3 dias úteis a contar do regresso do aluno."
+            },
+            {
+                type: 'short',
+                question: "Como se chama o espaço físico na escola destinado em exclusivo ao fornecimento e consumo de refeições quentes?",
+                correct: ["refeitorio", "refeitório", "cantina"],
+                feedback: "O refeitório ou cantina tem normas próprias de silêncio, higiene e civilidade."
+            },
+            {
+                type: 'short',
+                question: "Qual o cargo (composto por uma só palavra) de quem lidera a gestão executiva e pedagógica diária de um Agrupamento de Escolas?",
+                correct: ["diretor", "diretora"],
+                feedback: "O Diretor é o órgão de administração e gestão unipessoal da escola."
+            },
+            {
+                type: 'short',
+                question: "Na estrutura da turma, como se chama o aluno eleito para representar os seus colegas perante a escola?",
+                correct: ["delegado", "delegado de turma"],
+                feedback: "O Delegado de Turma atua como porta-voz da turma nos Conselhos de Turma e outros fóruns."
+            },
+            {
+                type: 'short',
+                question: "Qual a sigla associada às Necessidades Educativas Especiais?",
+                correct: ["nee", "n.e.e."],
+                feedback: "As medidas de suporte à aprendizagem e inclusão aplicam-se a alunos com NEE."
+            },
+
+            // 25-30: CORRESPONDÊNCIA (Match)
+            {
+                type: 'match',
+                question: "Associe as Instalações da Escola às suas funções principais:",
+                pairs: [
+                    { left: "Biblioteca", right: "Leitura, pesquisa e estudo autónomo" },
+                    { left: "Secretaria", right: "Assuntos administrativos e matrículas" },
+                    { left: "Papelaria", right: "Aquisição de material e fotocópias" }
+                ],
+                feedback: "A escola divide-se em espaços específicos com regras de funcionamento próprias."
+            },
+            {
+                type: 'match',
+                question: "Associe os Escalões de Ação Social Escolar (ASE) ao respetivo apoio:",
+                pairs: [
+                    { left: "Escalão A", right: "Isenção total / Refeição gratuita" },
+                    { left: "Escalão B", right: "Comparticipação parcial no custo" },
+                    { left: "Sem Escalão", right: "Pagamento do custo total" }
+                ],
+                feedback: "Os escalões são atribuídos consoante os rendimentos do agregado familiar."
+            },
+            {
+                type: 'match',
+                question: "Associe os Órgãos da Escola à sua definição:",
+                pairs: [
+                    { left: "Conselho Geral", right: "Órgão de direção estratégica" },
+                    { left: "Diretor", right: "Órgão de gestão executiva" },
+                    { left: "Conselho Pedagógico", right: "Órgão de coordenação educativa e orientação" }
+                ],
+                feedback: "Esta divisão de poderes garante que toda a comunidade participa na gestão da escola."
+            },
+            {
+                type: 'match',
+                question: "Associe as tipologias de faltas à sua descrição:",
+                pairs: [
+                    { left: "Justificada", right: "Motivo comprovado e aceite por lei" },
+                    { left: "Injustificada", right: "Ausência sem motivo ou justificação fora do prazo" },
+                    { left: "Disciplinar", right: "Marcada devido a expulsão da sala de aula" }
+                ],
+                feedback: "É vital conhecer as diferenças, pois limites de faltas injustificadas levam à retenção."
+            },
+            {
+                type: 'match',
+                question: "Associe os responsáveis na turma às suas funções:",
+                pairs: [
+                    { left: "Diretor de Turma", right: "Professor que coordena e liga escola-família" },
+                    { left: "Delegado de Turma", right: "Aluno eleito para representar os colegas" },
+                    { left: "Representante de Pais", right: "Encarregado eleito para representar as famílias" }
+                ],
+                feedback: "Uma turma funciona como uma micro-comunidade onde cada agente tem o seu papel representativo."
+            },
+            {
+                type: 'match',
+                question: "Associe o tipo de justificação ao prazo ou documento adequado:",
+                pairs: [
+                    { left: "Doença superior a 3 dias", right: "Requer declaração médica obrigatória" },
+                    { left: "Justificação antecipada", right: "Entregue antes da ocorrência da falta" },
+                    { left: "Justificação comum", right: "Entregue até 3 dias úteis após regresso" }
+                ],
+                feedback: "O rigor nos prazos é fundamental para manter a situação escolar do aluno regularizada."
+            }
+        ];
+
+        // --- ESTADO DA APLICAÇÃO ---
+        let currentIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        // Elementos DOM
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const answerContainer = document.getElementById('answer-container');
+        const validateBtn = document.getElementById('validate-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const progressContainer = document.getElementById('progress-container');
+        const progressBar = document.getElementById('progress-bar');
+
+        // Emalhar (Shuffle) utilitário
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            progressContainer.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function updateProgress() {
+            const percentage = ((currentIndex) / questions.length) * 100;
+            progressBar.style.width = `${percentage}%`;
+            document.getElementById('question-counter').innerText = `Pergunta ${currentIndex + 1} de ${questions.length}`;
+        }
+
+        function loadQuestion() {
+            answered = false;
+            feedbackContainer.classList.add('hidden');
+            validateBtn.classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+            answerContainer.innerHTML = '';
+            updateProgress();
+
+            const q = questions[currentIndex];
+            document.getElementById('question-text').innerText = q.question;
+
+            // Etiquetas (Badges) de Tipo
+            const typeLabels = {
+                'mc': 'Escolha Múltipla',
+                'tf': 'Verdadeiro / Falso',
+                'checkbox': 'Múltiplas Respostas',
+                'short': 'Resposta Curta',
+                'match': 'Correspondência'
+            };
+            document.getElementById('type-badge').innerText = typeLabels[q.type];
+
+            // Renderizar inputs baseados no tipo
+            if (q.type === 'mc' || q.type === 'tf') {
+                const optionsToRender = q.type === 'mc' ? q.options : ["Verdadeiro", "Falso"];
+                optionsToRender.forEach((opt, idx) => {
+                    const id = `opt_${idx}`;
+                    answerContainer.innerHTML += `
+                        <label class="block cursor-pointer bg-white border-2 border-gray-100 rounded-xl p-4 hover:border-indigo-300 transition-colors option-label flex items-center gap-3">
+                            <input type="radio" name="answer" value="${q.type === 'mc' ? idx : (idx === 0 ? 'true' : 'false')}" class="w-5 h-5 text-indigo-600 focus:ring-indigo-500">
+                            <span class="text-gray-700">${opt}</span>
+                        </label>
+                    `;
+                });
+            } 
+            else if (q.type === 'checkbox') {
+                q.options.forEach((opt, idx) => {
+                    answerContainer.innerHTML += `
+                        <label class="block cursor-pointer bg-white border-2 border-gray-100 rounded-xl p-4 hover:border-indigo-300 transition-colors option-label flex items-center gap-3">
+                            <input type="checkbox" name="answer" value="${idx}" class="w-5 h-5 text-indigo-600 focus:ring-indigo-500 rounded">
+                            <span class="text-gray-700">${opt}</span>
+                        </label>
+                    `;
+                });
+            }
+            else if (q.type === 'short') {
+                answerContainer.innerHTML = `
+                    <div class="mt-4">
+                        <input type="text" id="short-answer" placeholder="Escreva a sua resposta..." 
+                               class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-indigo-500 text-gray-800 text-lg">
+                    </div>
+                `;
+            }
+            else if (q.type === 'match') {
+                // Shuffle right side for dropdown options
+                const rightOptions = shuffle(q.pairs.map(p => p.right));
+                q.pairs.forEach((pair, idx) => {
+                    let selectOptions = `<option value="">Selecione uma opção...</option>`;
+                    rightOptions.forEach(opt => {
+                        selectOptions += `<option value="${opt.replace(/"/g, '&quot;')}">${opt}</option>`;
+                    });
+                    
+                    answerContainer.innerHTML += `
+                        <div class="flex flex-col md:flex-row md:items-center justify-between bg-gray-50 p-4 rounded-xl border border-gray-200 gap-3">
+                            <span class="font-semibold text-gray-800 flex-1">${pair.left}</span>
+                            <select id="match_${idx}" data-correct="${pair.right.replace(/"/g, '&quot;')}" 
+                                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                                ${selectOptions}
+                            </select>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        function validateAnswer() {
+            if (answered) return;
+            const q = questions[currentIndex];
+            let isCorrect = false;
+
+            // Extrair resposta e validar
+            if (q.type === 'mc') {
+                const selected = document.querySelector('input[name="answer"]:checked');
+                if (!selected) return alert("Selecione uma opção.");
+                isCorrect = parseInt(selected.value) === q.correct;
+            } 
+            else if (q.type === 'tf') {
+                const selected = document.querySelector('input[name="answer"]:checked');
+                if (!selected) return alert("Selecione Verdadeiro ou Falso.");
+                const userBool = selected.value === 'true';
+                isCorrect = userBool === q.correct;
+            }
+            else if (q.type === 'checkbox') {
+                const checked = Array.from(document.querySelectorAll('input[name="answer"]:checked')).map(cb => parseInt(cb.value));
+                // Verifica se tem pelo menos um check
+                // Se as caixas vazias fossem a resposta certa, aceitaríamos, mas não neste quiz.
+                if (checked.length === 0 && q.correct.length > 0) return alert("Selecione pelo menos uma opção.");
+                
+                checked.sort();
+                const correctSorted = [...q.correct].sort();
+                isCorrect = JSON.stringify(checked) === JSON.stringify(correctSorted);
+            }
+            else if (q.type === 'short') {
+                const input = document.getElementById('short-answer').value.trim().toLowerCase();
+                if (!input) return alert("Escreva uma resposta.");
+                // Retira acentos para facilitar match
+                const normalize = str => str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                isCorrect = q.correct.some(ans => normalize(ans).toLowerCase() === normalize(input));
+            }
+            else if (q.type === 'match') {
+                const selects = document.querySelectorAll('select[id^="match_"]');
+                let allFilled = true;
+                let allMatch = true;
+                selects.forEach(sel => {
+                    if (sel.value === "") allFilled = false;
+                    if (sel.value !== sel.getAttribute('data-correct')) allMatch = false;
+                });
+                if (!allFilled) return alert("Faça a correspondência de todas as opções.");
+                isCorrect = allMatch;
+            }
+
+            // Aplicar Feedback Visual
+            answered = true;
+            if (isCorrect) score++;
+
+            // Desativar inputs
+            document.querySelectorAll('input, select').forEach(el => el.disabled = true);
+            
+            showFeedback(isCorrect, q.feedback);
+        }
+
+        function showFeedback(isCorrect, rationale) {
+            validateBtn.classList.add('hidden');
+            nextBtn.classList.remove('hidden');
+
+            feedbackContainer.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800');
+            const icon = document.getElementById('feedback-icon');
+            const title = document.getElementById('feedback-title');
+            const rationaleEl = document.getElementById('feedback-rationale');
+
+            icon.className = 'fa-solid mt-1 text-xl ' + (isCorrect ? 'fa-circle-check' : 'fa-circle-xmark');
+            
+            if (isCorrect) {
+                feedbackContainer.classList.add('bg-emerald-100', 'text-emerald-900', 'border', 'border-emerald-200');
+                title.innerText = "Correto!";
+            } else {
+                feedbackContainer.classList.add('bg-rose-100', 'text-rose-900', 'border', 'border-rose-200');
+                title.innerText = "Incorreto.";
+            }
+
+            rationaleEl.innerText = rationale;
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            progressContainer.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            document.getElementById('final-score').innerText = score;
+            const msgEl = document.getElementById('score-message');
+            const iconEl = document.getElementById('score-icon');
+            
+            const percentage = score / questions.length;
+            
+            if (percentage >= 0.9) {
+                msgEl.innerText = "Excelente! Conhece o Regulamento Interno na perfeição.";
+                iconEl.innerHTML = '<i class="fa-solid fa-trophy text-yellow-400"></i>';
+            } else if (percentage >= 0.5) {
+                msgEl.innerText = "Bom trabalho! Tem uma boa noção das regras, mas pode melhorar.";
+                iconEl.innerHTML = '<i class="fa-solid fa-thumbs-up text-indigo-500"></i>';
+            } else {
+                msgEl.innerText = "Precisa de rever o Regulamento Escolar. A comunidade precisa do seu envolvimento!";
+                iconEl.innerHTML = '<i class="fa-solid fa-book text-gray-400"></i>';
+            }
+        }
+    </script>
+</body>
+</html>
